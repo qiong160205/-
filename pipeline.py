@@ -43,7 +43,7 @@ def step_expand(cfg: dict, use_llm: bool = True) -> dict:
     keywords = cfg.get("keywords", [])
     domain = cfg.get("domain", "physics")
 
-    if use_llm:
+    if Flase:
         print("[pipeline] Step 1: Expanding queries via LLM...")
         queries = {}
         for kw in keywords:
