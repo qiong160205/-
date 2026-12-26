@@ -4,12 +4,11 @@
     "chemical education",
     "chemistry teaching",
     "AI in education",
-    "artificial intelligence education",
     "generative AI teaching",
     "ChatGPT education",
     "LLM education"
   ],
-  "domain": "physics",
+  "domain": "chemistry",
   "sources": {
     "arXiv": true,
     "Crossref": true,
@@ -23,6 +22,7 @@
   "max_per_source": 3,
   "rss_feeds": [
     "https://rss.arxiv.org/rss/physics.ed-ph",
-    "https://rss.arxiv.org/rss/cs.CY"
+    "https://rss.arxiv.org/rss/cs.CY",
+    "https://feeds.rsc.org/rss/rp"
   ]
 }
