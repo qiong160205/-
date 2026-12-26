@@ -9,7 +9,7 @@
     "ChatGPT education",
     "LLM education"
   ],
-  "domain": "chemistry",
+  "domain": "physics",
   "sources": {
     "arXiv": true,
     "Crossref": true,
@@ -19,10 +19,10 @@
     "PapersWithCode": false,
     "RSS": true
   },
-  "lookback_days": 60,
-  "max_per_source": 8,
+  "lookback_days": 30,
+  "max_per_source": 3,
   "rss_feeds": [
-    "https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=jceda8",
-    "http://www.hxjy.chemsoc.org.cn/EN/rss_dqml.xml"
+    "https://rss.arxiv.org/rss/physics.ed-ph",
+    "https://rss.arxiv.org/rss/cs.CY"
   ]
 }
