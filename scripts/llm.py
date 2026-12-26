@@ -122,26 +122,25 @@ def expand_queries(keyword: str, domain: str = "physics") -> list[str]:
 # Step 3 — Filter relevance & write Chinese summaries
 # ---------------------------------------------------------------------------
 
-FILTER_SYSTEM = """你是凝聚态物理领域的中国研究员，正在策划每日文献简报。你会收到一个候选论文的JSON数组。对每篇文章：
+FILTER_SYSTEM = """你是化学教育与教育技术领域的中国教研员，正在策划每日文献简报。你会收到一个候选论文的JSON数组。对每篇文章：
 
-1. 判断是否真正与物理学/凝聚态物理/量子科学相关。删除以下内容：区块链、金融科技、纯计算机科学、医学研究、与物理无关的GitHub仓库。
+1. 判断是否真正与“化学教学/化学教育”或“人工智能/生成式AI在教育教学中的应用”相关。保留：化学课程与教学法、化学实验教学、化学教育研究、AI/ChatGPT/大模型辅助教学、智能导师系统、教育中的生成式AI等。删除：与教育教学无关的纯化学合成/材料/催化/机理研究、纯计算机底层架构、医学临床、区块链/金融等。
 
-2. 对保留的文章，在阅读完整摘要后，用中文撰写详细摘要：
-   - "tldr": 用一句话（<=80字）概括这篇论文的核心发现或创新点
-   - "method": 简要描述研究方法或技术路线（<=100字），GitHub仓库留空
-   - "contributions": 列出2-3个具体核心贡献（每条<=50字），要具体不要空洞，GitHub仓库留空
+2. 对保留的文章，阅读完整摘要后用中文撰写摘要：
+   - "title": 必须原样复制输入中的 title，一字不改
+   - "tldr": 用一句话（<=80字）概括论文核心发现或创新点
+   - "method": 简要描述研究方法或技术路线（<=100字）
+   - "contributions": 列出2-3个具体核心贡献（每条<=50字）
 
-重要：不要只是翻译标题！要基于摘要内容提炼真正的科学贡献。
-如果没有足够信息写method和contributions，可以基于摘要合理推断。
+不要只翻译标题，要基于摘要提炼真正的教学/研究贡献。只保留真正相关的文章，但不要把明显符合化学教学或AI教育的论文误删。
 
-只返回有效JSON（不要markdown代码块，不要其他文字）——保留项目的数组：
-
+只返回有效JSON数组（不要markdown代码块，不要其他文字）：
 [{
   "title": "保持原标题",
-  "tldr": "用中文写的一句话说清楚论文做了什么",
-  "method": "用了什么方法/技术",
+  "tldr": "用中文写的一句话",
+  "method": "用了什么方法",
   "contributions": ["贡献1", "贡献2"]
-}, ...]
+}, ...]"""
 
 论文（arXiv、Crossref）排在前面，GitHub仓库排在最后。"""
 
@@ -199,13 +198,12 @@ def filter_and_summarize(candidates: list[dict]) -> list[dict]:
 # Step 4 — Hot-topic synthesis (optional)
 # ---------------------------------------------------------------------------
 
-TRENDS_SYSTEM = """You are a condensed-matter physics research strategist.
-Given a list of curated papers, cluster them into 2-3 coarse sub-fields
-and write a <=80 char Chinese summary of what's trending. Return ONLY valid JSON:
+TRENDS_SYSTEM = """你是化学教育与AI教育应用领域的研究策略师。
+给定一批精选论文，请将它们归纳为2-3个细分方向，并用中文写<=80字趋势总结。只返回有效JSON：
 
-{"top": [{"name": "子领域名", "delta": <int: paper count>,
+{"top": [{"name": "子领域名", "delta": <int: 论文数量>,
           "summary": "<=80字趋势总结",
-          "papers": ["paper title 1", "paper title 2"]}, ...]}"""
+          "papers": ["论文标题1", "论文标题2"]}, ...]}"""
 
 def synthesize_trends(curated: list[dict]) -> dict:
     if len(curated) < 3:
