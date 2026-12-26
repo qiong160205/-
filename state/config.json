@@ -1,23 +1,27 @@
 {
   "keywords": [
     "chemistry education",
+    "chemical education",
+    "chemistry teaching",
     "AI in education",
-    "generative AI teaching"
+    "artificial intelligence education",
+    "generative AI teaching",
+    "ChatGPT education",
+    "LLM education",
+    "AI chemistry education",
+    "chemistry pedagogy"
   ],
-  "domain": "physics",
+  "domain": "chemistry",
   "sources": {
     "arXiv": true,
     "Crossref": true,
-    "Semantic Scholar": true,
-    "GitHub": true,
+    "Semantic Scholar": false,
+    "GitHub": false,
     "HuggingFace": false,
     "PapersWithCode": false,
-    "RSS": true
+    "RSS": false
   },
-  "lookback_days": 30,
-  "max_per_source": 5,
-  "rss_feeds": [
-    "https://rss.arxiv.org/rss/physics.ed-ph",
-    "https://rss.arxiv.org/rss/cs.CY"
-  ]
+  "lookback_days": 60,
+  "max_per_source": 8,
+  "rss_feeds": []
 }
