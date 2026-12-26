@@ -7,9 +7,9 @@ import os
 import json
 import urllib.request
 
-AI_BASE = os.environ.get("AI_BASE_URL", "https://api.deepseek.com/anthropic")
-AI_KEY  = os.environ.get("AI_API_KEY", "")
-AI_MODEL = os.environ.get("AI_MODEL", "deepseek-v4-pro")
+AI_BASE = os.environ.get("AI_BASE_URL", "https://api.deepseek.com/v1")
+AI_KEY = os.environ.get("AI_API_KEY", "")
+AI_MODEL = os.environ.get("AI_MODEL", "deepseek-chat")
 
 # Auto-detect endpoint type
 _IS_ANTHROPIC = "/anthropic" in AI_BASE
@@ -66,14 +66,10 @@ def _chat(system: str, user: str, temperature: float = 0.3, max_tokens: int = 40
             if isinstance(blocks, str):
                 text = blocks
             elif isinstance(blocks, list):
-                # Skip thinking blocks, extract text blocks
                 text = ""
                 for b in blocks:
-                    if not isinstance(b, dict):
-                        continue
-                    if b.get("type") == "text":
+                    if isinstance(b, dict) and b.get("type") == "text":
                         text += b.get("text", "")
-                # Fallback: if no text block, try thinking block
                 if not text:
                     for b in blocks:
                         if isinstance(b, dict) and b.get("type") == "thinking":
@@ -102,6 +98,7 @@ and adjacent sub-topics. Return ONLY valid JSON, no other text.
 Format:
 {"queries": ["query1", "query2", "query3"]}"""
 
+
 def expand_queries(keyword: str, domain: str = "physics") -> list[str]:
     """Return a list of 2-3 expanded search queries for a keyword."""
     user = f"Keyword: {keyword}\nDomain: {domain}"
@@ -114,7 +111,7 @@ def expand_queries(keyword: str, domain: str = "physics") -> list[str]:
             raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
         return json.loads(raw)["queries"]
     except (json.JSONDecodeError, KeyError):
-        print(f"[llm] expand_queries parse failed, falling back to raw keyword")
+        print("[llm] expand_queries parse failed, falling back to raw keyword")
         return [keyword]
 
 
@@ -124,7 +121,10 @@ def expand_queries(keyword: str, domain: str = "physics") -> list[str]:
 
 FILTER_SYSTEM = """你是化学教育与教育技术领域的中国教研员，正在策划每日文献简报。你会收到一个候选论文的JSON数组。对每篇文章：
 
-1. 判断是否真正与“化学教学/化学教育”或“人工智能/生成式AI在教育教学中的应用”相关。保留：化学课程与教学法、化学实验教学、化学教育研究、AI/ChatGPT/大模型辅助教学、智能导师系统、教育中的生成式AI等。删除：与教育教学无关的纯化学合成/材料/催化/机理研究、纯计算机底层架构、医学临床、区块链/金融等。
+1. 判断是否真正与“化学教学/化学教育”或“人工智能/生成式AI在教育教学中的应用”相关。
+   - 保留：化学课程与教学法、化学实验教学、化学教育研究、学生概念理解、AI/ChatGPT/大模型辅助教学、智能导师系统、教育中的生成式AI等。
+   - 删除：与教育教学无关的纯化学合成/材料/催化/机理研究、纯计算机底层架构、医学临床、区块链/金融等。
+   - 如果论文同时涉及化学与AI/教学，优先保留。
 
 2. 对保留的文章，阅读完整摘要后用中文撰写摘要：
    - "title": 必须原样复制输入中的 title，一字不改
@@ -142,19 +142,27 @@ FILTER_SYSTEM = """你是化学教育与教育技术领域的中国教研员，�
   "contributions": ["贡献1", "贡献2"]
 }, ...]"""
 
-论文（arXiv、Crossref）排在前面，GitHub仓库排在最后。"""
-
 
 def _dumb_filter(candidates: list[dict]) -> list[dict]:
-    """No-LLM fallback: keep only academic sources (arXiv/Crossref), drop GitHub."""
-    kept = [c for c in candidates if c.get("source") in ("arXiv", "Crossref", "Semantic Scholar")]
+    """No-LLM fallback: keep only academic sources (arXiv/Crossref/RSS), drop GitHub."""
+    kept = [
+        c for c in candidates
+        if c.get("source") in ("arXiv", "Crossref", "Semantic Scholar", "RSS")
+    ]
     print(f"[llm] dumb filter: kept {len(kept)}/{len(candidates)} (academic sources only)")
-    return [{**c, "tldr": (c.get("abstract", "") or "")[:80],
-             "method": "", "contributions": []} for c in kept]
+    return [
+        {
+            **c,
+            "tldr": (c.get("abstract", "") or "")[:80],
+            "method": "",
+            "contributions": [],
+        }
+        for c in kept
+    ]
 
 
 def filter_and_summarize(candidates: list[dict]) -> list[dict]:
-    """Filter candidates for physics relevance and add Chinese summaries."""
+    """Filter candidates for chemistry education / AI in education relevance and add Chinese summaries."""
     if not candidates:
         return []
 
@@ -170,7 +178,7 @@ def filter_and_summarize(candidates: list[dict]) -> list[dict]:
     user = json.dumps(slim, ensure_ascii=False, indent=2)
     raw = _chat(FILTER_SYSTEM, user, temperature=0.3, max_tokens=8192)
     if not raw:
-        print("[llm] filter API failed — using dumb filter (academic sources only, no GitHub spam)")
+        print("[llm] filter API failed — using dumb filter")
         return _dumb_filter(candidates)
 
     raw = raw.strip()
@@ -183,8 +191,20 @@ def filter_and_summarize(candidates: list[dict]) -> list[dict]:
         print("[llm] filter parse failed — using dumb filter")
         return _dumb_filter(candidates)
 
+    if isinstance(kept, dict):
+        for v in kept.values():
+            if isinstance(v, list):
+                kept = v
+                break
+
+    if not isinstance(kept, list):
+        print("[llm] filter returned non-list — using dumb filter")
+        return _dumb_filter(candidates)
+
     out = []
     for item in kept:
+        if not isinstance(item, dict):
+            continue
         title = item.get("title", "")
         match = next((c for c in candidates if c.get("title") == title), None)
         if match:
@@ -198,12 +218,13 @@ def filter_and_summarize(candidates: list[dict]) -> list[dict]:
 # Step 4 — Hot-topic synthesis (optional)
 # ---------------------------------------------------------------------------
 
-TRENDS_SYSTEM = """你是化学教育与AI教育应用领域的研究策略师。
+TRENDS_SYSTEM = """你是化学教育与教育技术领域的研究策略师。
 给定一批精选论文，请将它们归纳为2-3个细分方向，并用中文写<=80字趋势总结。只返回有效JSON：
 
-{"top": [{"name": "子领域名", "delta": <int: 论文数量>,
+{"top": [{"name": "子领域名", "delta": 2,
           "summary": "<=80字趋势总结",
           "papers": ["论文标题1", "论文标题2"]}, ...]}"""
+
 
 def synthesize_trends(curated: list[dict]) -> dict:
     if len(curated) < 3:
