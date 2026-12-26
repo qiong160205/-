@@ -1,5 +1,5 @@
 {
-  "keywords": ["Quantum Gases", "Superconductivity", "Strongly Correlated Electrons", "Statistical Mechanics"],
+  "keywords": ["chemistry education","chemical education","chemistry teaching","AI in education","artificial intelligence education","generative AI teaching","ChatGPT education","LLM education"],
   "domain": "physics",
   "sources": {
     "arXiv": true,
@@ -8,7 +8,7 @@
     "GitHub": true,
     "HuggingFace": false,
     "PapersWithCode": false,
-    "RSS": true
+    "RSS": false
   },
   "lookback_days": 5,
   "max_per_source": 12,
