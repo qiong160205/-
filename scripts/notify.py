@@ -11,6 +11,7 @@ if unconfigured. Python stdlib only.
 Usage:  cd skill/scripts && python3 notify.py
 """
 import os
+import re
 import json
 import smtplib
 import urllib.request
@@ -36,13 +37,25 @@ def _post_form(url, data, timeout=20):
 
 def _digest_text():
     cur = C.load_json(os.path.join(C.STATE, "curated.json"), [])
+    if not cur:
+        return ""
     lines = [f"📚 文献雷达 · {C.today()}", ""]
     for p in cur[:15]:
         lines.append(f"• {p.get('title', '')}")
         if p.get("tldr"):
-            lines.append(f"  {p['tldr']}")
-        if p.get("url"):
-            lines.append(f"  {p['url']}")
+            lines.append(f"  结论：{p['tldr']}")
+        if p.get("method"):
+            lines.append(f"  方法：{p['method']}")
+        contribs = p.get("contributions") or []
+        contribs = [str(x).strip() for x in contribs if str(x).strip()]
+        if contribs:
+            lines.append("  要点：" + "；".join(contribs))
+        url = p.get("url") or p.get("link") or p.get("href") or p.get("pdf") or ""
+        if url:
+            m = re.search(r"arxiv\.org/(?:abs|pdf)/([0-9]+\.[0-9]+(?:v[0-9]+)?)", url)
+            if m:
+                lines.append(f"  国内镜像：https://papers.cool/arxiv/{m.group(1)}")
+            lines.append(f"  链接：{url}")
         lines.append("")
     return "\n".join(lines).strip()
 
