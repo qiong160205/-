@@ -22,8 +22,7 @@
   "lookback_days": 60,
   "max_per_source": 8,
   "rss_feeds": [
-    "https://rss.arxiv.org/rss/physics.ed-ph",
-    "https://rss.arxiv.org/rss/cs.CY",
-    "https://feeds.rsc.org/rss/RP"
+    "https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=jceda8",
+    "http://www.hxjy.chemsoc.org.cn/EN/rss_dqml.xml"
   ]
 }
