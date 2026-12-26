@@ -11,20 +11,20 @@ AI_BASE = os.environ.get("AI_BASE_URL", "https://api.deepseek.com/v1")
 AI_KEY = os.environ.get("AI_API_KEY", "")
 AI_MODEL = os.environ.get("AI_MODEL", "deepseek-chat")
 
-# Auto-detect endpoint type
 _IS_ANTHROPIC = "/anthropic" in AI_BASE
 
-print(f"[llm] DEBUG: base={AI_BASE[:50]} model={AI_MODEL} key_ok={'yes' if AI_KEY else 'MISSING!'} anthropic={_IS_ANTHROPIC}")
+print(
+    f"[llm] DEBUG: base={AI_BASE[:50]} model={AI_MODEL} "
+    f"key_ok={'yes' if AI_KEY else 'MISSING!'} anthropic={_IS_ANTHROPIC}"
+)
 
 
 def _chat(system: str, user: str, temperature: float = 0.3, max_tokens: int = 4096) -> str:
-    """Single-turn chat. Returns response text or '' on failure."""
     if not AI_KEY:
         print("[llm] AI_API_KEY not set — skipping LLM step")
         return ""
 
     if _IS_ANTHROPIC:
-        # Anthropic Messages API format
         url = AI_BASE.rstrip("/") + "/v1/messages"
         body = {
             "model": AI_MODEL,
@@ -38,7 +38,6 @@ def _chat(system: str, user: str, temperature: float = 0.3, max_tokens: int = 40
             "Content-Type": "application/json",
         }
     else:
-        # OpenAI-compatible chat/completions format
         url = AI_BASE.rstrip("/") + "/chat/completions"
         body = {
             "model": AI_MODEL,
@@ -54,13 +53,19 @@ def _chat(system: str, user: str, temperature: float = 0.3, max_tokens: int = 40
             "Content-Type": "application/json",
         }
 
-    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers=headers,
+    )
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             raw_bytes = r.read()
             data = json.loads(raw_bytes)
-            print(f"[llm] HTTP {r.status}, resp keys: {list(data.keys())[:5]}, "
-                  f"content_len={len(json.dumps(data))}")
+            print(
+                f"[llm] HTTP {r.status}, resp keys: {list(data.keys())[:5]}, "
+                f"content_len={len(json.dumps(data))}"
+            )
         if _IS_ANTHROPIC:
             blocks = data.get("content", [])
             if isinstance(blocks, str):
@@ -76,7 +81,11 @@ def _chat(system: str, user: str, temperature: float = 0.3, max_tokens: int = 40
                             text += b.get("thinking", "") or b.get("text", "")
             else:
                 text = str(blocks)
-            print(f"[llm] anthropic parsed: {len(blocks) if isinstance(blocks, list) else 1} blocks, text_len={len(text)}")
+            print(
+                f"[llm] anthropic parsed: "
+                f"{len(blocks) if isinstance(blocks, list) else 1} blocks, "
+                f"text_len={len(text)}"
+            )
             return text
         else:
             text = data["choices"][0]["message"]["content"].strip()
@@ -100,7 +109,6 @@ Format:
 
 
 def expand_queries(keyword: str, domain: str = "physics") -> list[str]:
-    """Return a list of 2-3 expanded search queries for a keyword."""
     user = f"Keyword: {keyword}\nDomain: {domain}"
     raw = _chat(EXPAND_SYSTEM, user, temperature=0.4, max_tokens=4096)
     if not raw:
@@ -116,35 +124,35 @@ def expand_queries(keyword: str, domain: str = "physics") -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# Step 3 — Filter relevance & write Chinese summaries
+# Step 3 — Filter relevance & write Chinese result-oriented summaries
 # ---------------------------------------------------------------------------
 
-FILTER_SYSTEM = """你是化学教育与教育技术领域的中国教研员，正在策划每日文献简报。你会收到一个候选论文的JSON数组。对每篇文章：
+FILTER_SYSTEM = """你是化学教育与教育技术领域的中国教研员，正在策划每日文献速读简报。你会收到一个候选论文的JSON数组。对每篇文章：
 
 1. 判断是否真正与“化学教学/化学教育”或“人工智能/生成式AI在教育教学中的应用”相关。
    - 保留：化学课程与教学法、化学实验教学、化学教育研究、学生概念理解、AI/ChatGPT/大模型辅助教学、智能导师系统、教育中的生成式AI等。
    - 删除：与教育教学无关的纯化学合成/材料/催化/机理研究、纯计算机底层架构、医学临床、区块链/金融等。
    - 如果论文同时涉及化学与AI/教学，优先保留。
 
-2. 对保留的文章，阅读完整摘要后用中文撰写摘要：
+2. 对保留的文章，阅读完整摘要后用中文写“结果导向”的速读卡片：
    - "title": 必须原样复制输入中的 title，一字不改
-   - "tldr": 用一句话（<=80字）概括论文核心发现或创新点
-   - "method": 简要描述研究方法或技术路线（<=100字）
-   - "contributions": 列出2-3个具体核心贡献（每条<=50字）
+   - "tldr": 用一句话（<=80字）说清楚“这篇最后得出了什么结论/结果/效果”，不要只写研究主题
+   - "method": 简要说明用了什么方法/数据/实验设计（<=60字）
+   - "contributions": 列出2条具体内容（每条<=50字）：
+       第1条：核心发现或实验效果
+       第2条：对化学教学/课堂/备课/教研的具体启发或可用方式
 
-不要只翻译标题，要基于摘要提炼真正的教学/研究贡献。只保留真正相关的文章，但不要把明显符合化学教学或AI教育的论文误删。
+要求：基于摘要提炼真正结论，不要只翻译标题；信息不足时可合理概括，但不要编造数据。只返回有效JSON数组（不要markdown代码块，不要其他文字）：
 
-只返回有效JSON数组（不要markdown代码块，不要其他文字）：
 [{
   "title": "保持原标题",
-  "tldr": "用中文写的一句话",
-  "method": "用了什么方法",
-  "contributions": ["贡献1", "贡献2"]
+  "tldr": "一句话结论/结果",
+  "method": "方法或数据",
+  "contributions": ["核心发现/效果", "对教学的具体启发"]
 }, ...]"""
 
 
 def _dumb_filter(candidates: list[dict]) -> list[dict]:
-    """No-LLM fallback: keep only academic sources (arXiv/Crossref/RSS), drop GitHub."""
     kept = [
         c for c in candidates
         if c.get("source") in ("arXiv", "Crossref", "Semantic Scholar", "RSS")
@@ -162,7 +170,6 @@ def _dumb_filter(candidates: list[dict]) -> list[dict]:
 
 
 def filter_and_summarize(candidates: list[dict]) -> list[dict]:
-    """Filter candidates for chemistry education / AI in education relevance and add Chinese summaries."""
     if not candidates:
         return []
 
@@ -172,9 +179,10 @@ def filter_and_summarize(candidates: list[dict]) -> list[dict]:
             "source": c.get("source", ""),
             "topic": c.get("topic", ""),
             "title": c.get("title", ""),
-            "abstract": (c.get("abstract", "") or "")[:600],
+            "abstract": (c.get("abstract", "") or "")[:800],
             "venue": c.get("venue", ""),
         })
+
     user = json.dumps(slim, ensure_ascii=False, indent=2)
     raw = _chat(FILTER_SYSTEM, user, temperature=0.3, max_tokens=8192)
     if not raw:
@@ -230,8 +238,14 @@ def synthesize_trends(curated: list[dict]) -> dict:
     if len(curated) < 3:
         return {"top": []}
 
-    slim = [{"topic": p.get("topic", ""), "title": p.get("title", ""),
-             "tldr": p.get("tldr", "")} for p in curated]
+    slim = [
+        {
+            "topic": p.get("topic", ""),
+            "title": p.get("title", ""),
+            "tldr": p.get("tldr", ""),
+        }
+        for p in curated
+    ]
     user = json.dumps(slim, ensure_ascii=False, indent=2)
     raw = _chat(TRENDS_SYSTEM, user, temperature=0.4, max_tokens=4096)
     if not raw:
