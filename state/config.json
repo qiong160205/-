@@ -4,12 +4,9 @@
     "chemical education",
     "chemistry teaching",
     "AI in education",
-    "artificial intelligence education",
     "generative AI teaching",
     "ChatGPT education",
-    "LLM education",
-    "AI chemistry education",
-    "chemistry pedagogy"
+    "LLM education"
   ],
   "domain": "chemistry",
   "sources": {
@@ -19,9 +16,9 @@
     "GitHub": false,
     "HuggingFace": false,
     "PapersWithCode": false,
-    "RSS": false
+    "RSS": true
   },
   "lookback_days": 60,
-  "max_per_source": 8,
+  "max_per_source": 5,
   "rss_feeds": []
 }
