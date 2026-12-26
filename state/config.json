@@ -9,7 +9,7 @@
     "ChatGPT education",
     "LLM education"
   ],
-  "domain": "physics",
+  "domain": "chemistry",
   "sources": {
     "arXiv": true,
     "Crossref": true,
@@ -20,7 +20,7 @@
     "RSS": true
   },
   "lookback_days": 30,
-  "max_per_source": 3,
+  "max_per_source": 10,
   "rss_feeds": [
     "https://rss.arxiv.org/rss/physics.ed-ph",
     "https://rss.arxiv.org/rss/cs.CY"
