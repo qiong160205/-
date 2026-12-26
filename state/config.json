@@ -1,4 +1,4 @@
-c{
+{
   "keywords": [
     "chemistry education",
     "chemical education",
@@ -19,11 +19,11 @@ c{
     "PapersWithCode": false,
     "RSS": true
   },
-  "lookback_days": 30,
-  "max_per_source": 10,
+  "lookback_days": 60,
+  "max_per_source": 8,
   "rss_feeds": [
     "https://rss.arxiv.org/rss/physics.ed-ph",
-  "https://rss.arxiv.org/rss/cs.CY",
-  "https://feeds.rsc.org/rss/RP"
+    "https://rss.arxiv.org/rss/cs.CY",
+    "https://feeds.rsc.org/rss/RP"
   ]
 }
