@@ -11,6 +11,6 @@
     "RSS": false
   },
   "lookback_days": 5,
-  "max_per_source": 12,
+  "max_per_source": 3,
   "rss_feeds": ["http://export.arxiv.org/rss/cond-mat"]
 }
