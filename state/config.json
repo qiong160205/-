@@ -1,4 +1,4 @@
-{
+c{
   "keywords": [
     "chemistry education",
     "chemical education",
@@ -23,6 +23,7 @@
   "max_per_source": 10,
   "rss_feeds": [
     "https://rss.arxiv.org/rss/physics.ed-ph",
-    "https://rss.arxiv.org/rss/cs.CY"
+  "https://rss.arxiv.org/rss/cs.CY",
+  "https://feeds.rsc.org/rss/RP"
   ]
 }
